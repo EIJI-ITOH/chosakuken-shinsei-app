@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#123a6d" />
+<meta name="description" content="YouTubeで他人の曲を使うときの著作権の許諾確認を、使い方のパターンごとに進めるためのアプリです。データは端末の中だけに保存されます。" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<title>著作権申請アプリ</title>
+<style>
+  :root{
+    --bg:#f4f6fa; --surface:#ffffff; --surface2:#eef2f8; --text:#17222e; --muted:#5d6b7a;
+    --border:#d5dce6; --accent:#123a6d; --accent2:#e8a33d; --on-accent:#ffffff;
+    --green:#177245; --green-bg:#e3f4ea; --yellow:#8a6100; --yellow-bg:#fdf0d3;
+    --red:#a4261f; --red-bg:#fbe7e4; --shadow:0 2px 10px rgba(18,40,70,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#10151c; --surface:#1a222d; --surface2:#232e3c; --text:#e8edf3; --muted:#a5b2c0;
+      --border:#354354; --accent:#7fb0ec; --on-accent:#0c1624; --green:#6fd598; --green-bg:#173325;
+      --yellow:#f2c96b; --yellow-bg:#3a2f12; --red:#ff9a92; --red-bg:#3d1d1a; --shadow:none; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.6}
+  header{background:var(--accent);color:#fff;padding:20px 16px 16px}
+  @media (prefers-color-scheme: dark){ header{color:var(--on-accent)} header .sub{color:var(--on-accent);opacity:.85} }
+  header h1{margin:0;font-size:22px}
+  header .sub{margin:4px 0 0;font-size:13px;color:#d7e4f5}
+  main{max-width:760px;margin:0 auto;padding:14px 12px 48px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin:12px 0;box-shadow:var(--shadow)}
+  .note{font-size:13px;color:var(--muted)}
+  .warn{font-size:13px;background:var(--yellow-bg);color:var(--yellow);border-radius:10px;padding:10px 12px}
+  button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);padding:10px 14px}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  @media (prefers-color-scheme: dark){ button.primary{color:var(--on-accent)} }
+  button.danger{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+  button.small{padding:6px 10px;font-size:13px}
+  input,select,textarea{font:inherit;width:100%;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text)}
+  textarea{min-height:120px}
+  label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+  label:first-child{margin-top:0}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .row>*{flex:0 1 auto}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .chip{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+  .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  @media (prefers-color-scheme: dark){ .chip.on{color:var(--on-accent)} }
+  .case{border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;background:var(--surface)}
+  .case h3{margin:0 0 2px;font-size:16px}
+  .badge{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;margin:2px 4px 2px 0}
+  .b-green{background:var(--green-bg);color:var(--green)} .b-yellow{background:var(--yellow-bg);color:var(--yellow)} .b-red{background:var(--red-bg);color:var(--red)}
+  .b-gray{background:var(--surface2);color:var(--muted)}
+  .stamp{border:3px solid;border-radius:12px;padding:12px 14px;font-weight:800;font-size:18px;text-align:center;margin:10px 0}
+  .stamp.green{border-color:var(--green);color:var(--green);background:var(--green-bg)}
+  .stamp.yellow{border-color:var(--yellow);color:var(--yellow);background:var(--yellow-bg)}
+  .stamp.red{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{border-bottom:1px solid var(--border);padding:8px 6px;text-align:left;vertical-align:top}
+  th{white-space:nowrap;color:var(--muted);font-weight:700}
+  ol.steps{padding-left:20px;margin:8px 0}
+  a{color:var(--accent)}
+  .hidden{display:none}
+  .toast{font-size:13px;color:var(--green);font-weight:700;margin-top:8px}
+  h2{font-size:18px;margin:4px 0 8px} h3.sec{font-size:15px;margin:16px 0 6px}
+  footer{max-width:760px;margin:0 auto;padding:0 12px 32px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>著作権申請アプリ</h1>
+  <p class="sub">YouTubeで他人の曲を使うときの許諾確認を、使い方のパターンごとにサクサク進めるためのアプリです。</p>
+</header>
+<main>
+  <div class="card">
+    <p style="margin:0">このアプリの判定は<b>一般的な目安</b>です。曲ごとの最終確認は、JASRAC作品データベース（J-WID）やNexToneなど公式の情報で行ってください。入力した案件データは、<b>この端末の中だけ</b>に保存され、サーバーには送られません。</p>
+  </div>
+
+  <!-- 一覧 -->
+  <section id="view-list">
+    <div class="row" style="justify-content:space-between">
+      <h2>案件一覧</h2>
+      <button class="primary" id="btn-new">＋ 新しくチェックする</button>
+    </div>
+    <div class="chips" id="status-filter"></div>
+    <div id="case-list"></div>
+    <p class="note" id="empty-note">まだ案件がありません。「新しくチェックする」から始めてください。</p>
+  </section>
+
+  <!-- 新規チェック -->
+  <section id="view-form" class="hidden">
+    <h2>新しくチェックする</h2>
+    <div class="card">
+      <label for="f-title">曲名</label>
+      <input id="f-title" placeholder="例：One More Try" />
+      <label for="f-artist">アーティスト</label>
+      <input id="f-artist" placeholder="例：George Michael" />
+      <label for="f-url">YouTube URL（任意）</label>
+      <input id="f-url" inputmode="url" placeholder="https://youtu.be/…" />
+      <label for="f-pattern">使い方のパターン</label>
+      <select id="f-pattern"></select>
+      <p class="note" id="pattern-desc"></p>
+      <label for="f-managed">その曲はJASRAC／NexToneの管理曲ですか？</label>
+      <select id="f-managed">
+        <option value="unknown">まだ確認していない／分からない</option>
+        <option value="yes">管理曲である（確認済み）</option>
+        <option value="no">管理曲ではない</option>
+      </select>
+      <label for="f-jasrac">JASRAC作品コード（任意・分かれば）</label>
+      <input id="f-jasrac" placeholder="例：0O1-4364-4" />
+      <label for="f-arrange">歌詞やメロディを変える（翻訳・替え歌・アレンジで原曲を改変する）予定は？</label>
+      <select id="f-arrange">
+        <option value="no">変えない（原曲どおり）</option>
+        <option value="yes">変える予定がある</option>
+      </select>
+      <label for="f-monetize">動画の収益化は？</label>
+      <select id="f-monetize">
+        <option value="no">収益化しない</option>
+        <option value="yes">収益化する</option>
+        <option value="sponsored">企業案件・タイアップで使う</option>
+      </select>
+      <div class="row" style="margin-top:16px">
+        <button class="primary" id="btn-judge">判定する</button>
+        <button id="btn-cancel-form">戻る</button>
+      </div>
+      <p class="warn hidden" id="form-error">曲名を入れてください。</p>
+    </div>
+  </section>
+
+  <!-- 詳細 -->
+  <section id="view-detail" class="hidden">
+    <div class="row"><button id="btn-back">← 一覧へ戻る</button></div>
+    <div id="detail-body"></div>
+  </section>
+</main>
+<footer>
+  <p>著作権申請アプリ（試作）／ 判定は一般情報であり、個別の法的判断ではありません。大事な案件は専門家や権利者への確認を優先してください。データはこの端末のブラウザ内にのみ保存されます。</p>
+</footer>
+
+<script>
+"use strict";
+const KEY = "chosakuken-shinsei-cases-v1";
+const STATUSES = ["未申請","申請中","許可","不許可","Content ID対応"];
+
+const PATTERNS = {
+  original: { name:"原曲音源をそのまま使う（BGM／メイン）",
+    desc:"CDや配信の原曲音源を、そのまま動画のBGMやメイン音源として使う使い方です。" },
+  cover: { name:"歌ってみた・弾いてみた（伴奏は自作）",
+    desc:"自分で歌う・演奏するカバー。伴奏は自分で作ったものを使います。" },
+  others_track: { name:"他人のカラオケ／伴奏音源を使う",
+    desc:"他の人が作ったカラオケ音源・インスト音源を借りて使う使い方です。" },
+  lyrics: { name:"歌詞を載せる・翻訳する",
+    desc:"歌詞を字幕・概要欄・動画内に表示したり、日本語に翻訳して載せる使い方です。" },
+  mv_clip: { name:"MV・ライブ映像の切り抜き／紹介・レビュー",
+    desc:"公式MVやライブ映像の一部を切り抜いたり、紹介・レビュー動画で流す使い方です。" },
+  shorts_live: { name:"Shorts／ライブ配信で使う",
+    desc:"YouTube Shortsやライブ配信の中で曲を使う使い方です。" },
+  monetize: { name:"収益化・企業案件が中心の使い方",
+    desc:"広告収益や企業タイアップを前提に曲を使う使い方です。条件が厳しくなります。" }
+};
+
+function exampleCase(){
+  return {
+    id:"example-one-more-try", title:"One More Try", artist:"George Michael",
+    url:"https://youtu.be/bG5N3GC-m20", pattern:"original", managed:"yes",
+    jasrac:"0O1-4364-4（要最終確認）", arrange:"no", monetize:"yes",
+    status:"未申請", memo:"例として入っている案件です。JASRAC作品コードは公式データベースで最終確認してください。",
+    draft:"", createdAt:"2026-12-06"
+  };
+}
+function loadCases(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(!raw){ const seed=[exampleCase()]; localStorage.setItem(KEY, JSON.stringify(seed)); return seed; }
+    const arr = JSON.parse(raw); return Array.isArray(arr)?arr:[];
+  }catch(e){ return [exampleCase()]; }
+}
+function saveCases(arr){ localStorage.setItem(KEY, JSON.stringify(arr)); }
+let cases = loadCases();
+let currentId = null;
+let filterStatus = "すべて";
+
+/* ---------- 判定ロジック ---------- */
+function judge(c){
+  const rights = [];
+  const steps = [];
+  let level, label, dest = [];
+  const comp = { item:"楽曲そのもの（作詞・作曲）", holder:"作詞者・作曲者／音楽出版社。管理団体（JASRAC／NexTone）が管理する曲はその団体", need:"" };
+  const master = { item:"原曲の録音（原盤）", holder:"レコード会社（原盤権）", need:"" };
+  const perf = { item:"原曲の歌唱・演奏", holder:"歌手・演奏家（実演家の権利）", need:"" };
+
+  if(c.pattern==="original"){
+    level="yellow"; label="個別申請・確認が必要";
+    comp.need="利用の形態によっては個別の許諾・確認が必要";
+    master.need="個別の許諾が必要（包括契約の対象外）";
+    perf.need="原盤の許諾に含まれるか確認が必要";
+    rights.push(comp, master, perf);
+    dest = ["原盤を持つレコード会社（音源の発売元）","必要に応じて音楽出版社／JASRAC・NexTone（楽曲の利用形態の確認）"];
+    steps.push("原曲音源の発売元レコード会社を確認する","レコード会社へ、利用目的・動画の内容・収益化の有無を伝えて個別に問い合わせる","許諾が得られない場合は、原曲音源を使わない代替案（自作カバー、YouTubeオーディオライブラリ等）に切り替える","投稿後にContent IDの申立てが来たら、許諾の記録をもとに対応する");
+  } else if(c.pattern==="cover"){
+    comp.need = c.managed==="yes" ? "YouTubeと管理団体の包括契約でカバーされる範囲（個別申請は原則不要）" : "管理曲かどうかを公式データベースで確認が必要";
+    const accomp = { item:"伴奏音源", holder:"自分で作った伴奏（自分の録音）", need:"自作であれば新たな許諾は不要" };
+    rights.push(comp, accomp);
+    if(c.arrange==="yes"){
+      level="yellow"; label="個別申請・確認が必要";
+      dest=["楽曲を管理する団体（JASRAC／NexTone）または音楽出版社（改変＝翻案の可否）"];
+      steps.push("歌詞・メロディの改変は「翻案」にあたり、包括契約でカバーされないことがあるため、管理団体／出版社へ事前に確認する","改変しない形にできないか検討する","確認結果をメモに残す");
+    } else if(c.managed==="yes"){
+      level="green"; label="申請不要（条件つきでOK）";
+      dest=["個別の申請先なし（条件を満たす範囲）"];
+      steps.push("伴奏は自作のものを使う（原曲音源・他人のカラオケ音源は使わない）","歌詞・メロディは原曲どおりにする（翻訳・替え歌はしない）","投稿後にContent IDの申立てが来たら、収益の扱いは権利者の方針に従う");
+    } else {
+      level="yellow"; label="個別申請・確認が必要";
+      dest=["JASRAC作品データベース（J-WID）／NexToneで管理状況を確認"];
+      steps.push("まず公式データベースで、その曲が管理曲かを確認する","管理曲であれば、伴奏自作・改変なしの条件で投稿できる見込み","管理曲でなければ、権利者（音楽出版社等）へ個別に問い合わせる");
+    }
+  } else if(c.pattern==="others_track"){
+    level="yellow"; label="個別申請・確認が必要";
+    comp.need = c.managed==="yes" ? "包括契約でカバーされる範囲（楽曲そのもの）" : "管理状況の確認が必要";
+    const track = { item:"カラオケ／伴奏音源", holder:"その音源を作った人・業者", need:"制作者の利用条件の確認・許諾が必要" };
+    rights.push(comp, track);
+    dest=["伴奏音源の制作者（利用規約・配布ページの条件）","楽曲の管理団体（JASRAC／NexTone）"];
+    steps.push("伴奏音源の配布ページで、YouTubeへの利用可否・クレジット表記の条件を確認する","条件が明示されていない場合は制作者へ問い合わせる","楽曲そのものについては管理曲かどうかを確認する");
+  } else if(c.pattern==="lyrics"){
+    level="yellow"; label="個別申請・確認が必要";
+    comp.need="歌詞の掲載は複製・公衆送信にあたり、管理団体の許諾範囲かどうか確認が必要。翻訳は翻案にあたる";
+    rights.push(comp);
+    dest=["楽曲を管理する団体（JASRAC／NexTone）","必要に応じて音楽出版社"];
+    steps.push("歌詞を載せる範囲（全文か一部か）を決める","翻訳歌詞は原詞の翻案になるため、特に事前確認を優先する","確認できない場合は、歌詞の掲載を必要最小限にする／載せない判断も検討する");
+  } else if(c.pattern==="mv_clip"){
+    level="red"; label="原則NG（例外は個別確認）";
+    comp.need="映像と一緒に使う場合は個別の許諾が前提";
+    master.need="公式映像の利用は個別の許諾が必要";
+    const video = { item:"MV・ライブ映像そのもの", holder:"映像の制作者／レコード会社", need:"無断の切り抜き・転載は原則できない" };
+    rights.push(comp, master, video);
+    dest=["映像・原盤を持つレコード会社","楽曲の管理団体（JASRAC／NexTone）"];
+    steps.push("引用の要件（主従関係・引用部分の明示・出典など）を満たすか慎重に確認する","要件を満たさない場合は、映像を使わず静止画や自作素材で紹介する代替案に切り替える","商用・収益化が絡む場合は特に、事前に権利者へ問い合わせる");
+  } else if(c.pattern==="shorts_live"){
+    level="yellow"; label="個別申請・確認が必要";
+    comp.need="Shortsの公式オーディオライブラリ経由か、それ以外かで扱いが変わる";
+    master.need="原曲音源を使う場合は提供元の条件に従う";
+    rights.push(comp, master);
+    dest=["YouTube Shortsのオーディオライブラリ（提供条件）","楽曲の管理団体（JASRAC／NexTone）"];
+    steps.push("Shortsでは、アプリ内のオーディオライブラリから選べる音源を使うのが基本","ライブ配信で原曲を流す場合は、配信後のアーカイブも含めてContent IDの扱いを確認する","収益化する場合は、通常動画と同じ基準で確認する");
+  } else { /* monetize */
+    level="yellow"; label="個別申請・確認が必要";
+    comp.need="企業案件・タイアップ利用は、包括契約の対象外になることがある";
+    master.need="原曲音源を使う場合は個別の許諾が前提";
+    rights.push(comp, master);
+    dest=["楽曲を管理する団体（JASRAC／NexTone）／音楽出版社","原盤を持つレコード会社（原曲音源を使う場合）"];
+    steps.push("企業案件の場合は、利用範囲（期間・媒体・二次利用）を決めてから権利者へ問い合わせる","見積・許諾料の条件を確認し、書面で記録を残す","許諾が得られない場合は、商用利用可の音源に差し替える");
+  }
+
+  if(c.monetize==="sponsored" && level==="green"){
+    level="yellow"; label="個別申請・確認が必要";
+    steps.unshift("企業案件・タイアップは包括契約の対象外になることがあるため、事前に管理団体／出版社へ確認する");
+  }
+  return { level, label, rights, steps, dest };
+}
+
+function makeDraft(c, j){
+  const dest = j.dest.join("／");
+  return [
+    "件名：楽曲「"+c.title+"」のYouTube動画での利用について（確認のお願い）",
+    "",
+    dest+" ご担当者様",
+    "",
+    "お世話になっております。YouTubeチャンネルを運営しております。",
+    "下記の楽曲を動画で利用したく、必要な手続きについて確認させてください。",
+    "",
+    "・楽曲名："+c.title,
+    "・アーティスト："+(c.artist||"（未入力）"),
+    c.jasrac ? "・JASRAC作品コード："+c.jasrac : null,
+    "・使い方："+PATTERNS[c.pattern].name,
+    "・収益化："+({no:"なし",yes:"あり",sponsored:"企業案件・タイアップ"})[c.monetize],
+    c.url ? "・参考URL："+c.url : null,
+    "",
+    "お手数ですが、利用の可否と必要な手続き・条件をご教示いただけますでしょうか。",
+    "よろしくお願いいたします。"
+  ].filter(x=>x!==null).join("\n");
+}
+
+/* ---------- 画面 ---------- */
+const $ = id => document.getElementById(id);
+function show(view){
+  ["view-list","view-form","view-detail"].forEach(v=>$(v).classList.toggle("hidden", v!==view));
+  window.scrollTo(0,0);
+}
+function verdictBadge(j){
+  const cls = j.level==="green"?"b-green":j.level==="yellow"?"b-yellow":"b-red";
+  return '<span class="badge '+cls+'">'+j.label+'</span>';
+}
+function renderList(){
+  const box = $("case-list"); box.innerHTML="";
+  const list = cases.filter(c=>filterStatus==="すべて"||c.status===filterStatus);
+  $("empty-note").classList.toggle("hidden", cases.length>0);
+  if(cases.length>0 && list.length===0){ box.innerHTML='<p class="note">この進捗の案件はありません。</p>'; }
+  list.forEach(c=>{
+    const j = judge(c);
+    const div = document.createElement("div"); div.className="case";
+    div.innerHTML = "<h3></h3><div class='note'></div><div></div>";
+    div.querySelector("h3").textContent = c.title + (c.artist? " ／ "+c.artist : "");
+    div.querySelector(".note").textContent = PATTERNS[c.pattern].name;
+    div.querySelector("div:last-child").innerHTML = verdictBadge(j) + '<span class="badge b-gray">進捗：'+c.status+'</span>';
+    const btn = document.createElement("button"); btn.className="small"; btn.textContent="開く";
+    btn.onclick=()=>openDetail(c.id);
+    div.appendChild(btn);
+    box.appendChild(div);
+  });
+}
+function renderFilter(){
+  const box = $("status-filter"); box.innerHTML="";
+  ["すべて",...STATUSES].forEach(s=>{
+    const b=document.createElement("button"); b.className="chip"+(filterStatus===s?" on":""); b.textContent=s;
+    b.onclick=()=>{filterStatus=s; renderFilter(); renderList();};
+    box.appendChild(b);
+  });
+}
+function openDetail(id){
+  currentId=id;
+  const c = cases.find(x=>x.id===id); if(!c){ show("view-list"); return; }
+  const j = judge(c);
+  if(!c.draft) c.draft = makeDraft(c,j);
+  const rows = j.rights.map(r=>"<tr><th>"+r.item+"</th><td>"+r.holder+"<br>→ "+r.need+"</td></tr>").join("");
+  const steps = j.steps.map(s=>"<li>"+s+"</li>").join("");
+  const dest = j.dest.map(d=>"<li>"+d+"</li>").join("");
+  $("detail-body").innerHTML =
+    '<div class="card">'+
+    "<h2></h2>"+
+    '<p class="note" id="d-meta"></p>'+
+    (c.url? '<p><a id="d-url" target="_blank" rel="noopener">YouTubeで開く</a></p>':"")+
+    '<div class="stamp '+j.level+'">'+j.label+'</div>'+
+    '<p class="note">この判定は一般的な目安です。曲ごとの最終確認は公式データベース等で行ってください。</p>'+
+    '<h3 class="sec">権利の地図</h3><table>'+rows+'</table>'+
+    '<h3 class="sec">進め方の手順</h3><ol class="steps">'+steps+'</ol>'+
+    '<h3 class="sec">申請・確認先</h3><ul style="padding-left:20px;margin:8px 0">'+dest+'</ul>'+
+    '<h3 class="sec">進捗</h3><div class="row"><select id="d-status" style="max-width:240px"></select><button class="small" id="d-save-status">進捗を保存</button></div><p class="toast hidden" id="d-toast"></p>'+
+    '<h3 class="sec">問い合わせ文の下書き</h3><textarea id="d-draft" style="min-height:260px"></textarea>'+
+    '<div class="row" style="margin-top:8px"><button class="small" id="d-save-draft">下書きを保存</button><button class="small" id="d-copy">下書きをコピー</button><button class="small" id="d-regen">下書きを作り直す</button></div>'+
+    '<h3 class="sec">メモ</h3><textarea id="d-memo" placeholder="確認したこと、担当者名、返信内容など"></textarea>'+
+    '<div class="row" style="margin-top:8px"><button class="small" id="d-save-memo">メモを保存</button></div>'+
+    '<h3 class="sec">削除</h3><div class="row"><button class="danger small" id="d-del1">この案件を削除</button><button class="danger small hidden" id="d-del2">本当に削除する</button></div>'+
+    "</div>";
+  $("detail-body").querySelector("h2").textContent = c.title + (c.artist? " ／ "+c.artist : "");
+  $("d-meta").textContent = PATTERNS[c.pattern].name + (c.jasrac? " ／ JASRAC作品コード："+c.jasrac : "");
+  if(c.url) $("d-url").href = c.url;
+  const sel = $("d-status");
+  STATUSES.forEach(s=>{ const o=document.createElement("option"); o.value=s; o.textContent=s; if(s===c.status)o.selected=true; sel.appendChild(o); });
+  $("d-draft").value = c.draft;
+  $("d-memo").value = c.memo||"";
+  const toast = msg => { const t=$("d-toast"); t.textContent=msg; t.classList.remove("hidden"); };
+  const persist = () => { saveCases(cases); };
+  $("d-save-status").onclick=()=>{ c.status=sel.value; persist(); toast("進捗を保存しました："+c.status); renderList(); };
+  $("d-save-draft").onclick=()=>{ c.draft=$("d-draft").value; persist(); toast("下書きを保存しました"); };
+  $("d-regen").onclick=()=>{ c.draft=makeDraft(c,j); $("d-draft").value=c.draft; persist(); toast("下書きを作り直しました"); };
+  $("d-copy").onclick=async()=>{ try{ await navigator.clipboard.writeText($("d-draft").value); toast("コピーしました"); }catch(e){ $("d-draft").select(); document.execCommand("copy"); toast("コピーしました"); } };
+  $("d-save-memo").onclick=()=>{ c.memo=$("d-memo").value; persist(); toast("メモを保存しました"); };
+  $("d-del1").onclick=()=>{ $("d-del2").classList.remove("hidden"); };
+  $("d-del2").onclick=()=>{ cases = cases.filter(x=>x.id!==id); persist(); currentId=null; renderList(); show("view-list"); };
+  show("view-detail");
+}
+
+/* ---------- フォーム ---------- */
+const patternSel = $("f-pattern");
+Object.keys(PATTERNS).forEach(k=>{ const o=document.createElement("option"); o.value=k; o.textContent=PATTERNS[k].name; patternSel.appendChild(o); });
+function syncPatternDesc(){ $("pattern-desc").textContent = PATTERNS[patternSel.value].desc; }
+patternSel.onchange = syncPatternDesc; syncPatternDesc();
+
+$("btn-new").onclick=()=>show("view-form");
+$("btn-cancel-form").onclick=()=>show("view-list");
+$("btn-back").onclick=()=>{ renderList(); show("view-list"); };
+$("btn-judge").onclick=()=>{
+  const title = $("f-title").value.trim();
+  if(!title){ $("form-error").classList.remove("hidden"); return; }
+  $("form-error").classList.add("hidden");
+  const c = {
+    id:"c"+Date.now(), title, artist:$("f-artist").value.trim(), url:$("f-url").value.trim(),
+    pattern:patternSel.value, managed:$("f-managed").value, jasrac:$("f-jasrac").value.trim(),
+    arrange:$("f-arrange").value, monetize:$("f-monetize").value,
+    status:"未申請", memo:"", draft:"", createdAt:new Date().toISOString().slice(0,10)
+  };
+  c.draft = makeDraft(c, judge(c));
+  cases.unshift(c); saveCases(cases); renderList();
+  openDetail(c.id);
+};
+
+renderFilter(); renderList();
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("./sw.js").catch(()=>{}); }
+</script>
+</body>
+</html>
